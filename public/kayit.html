@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oran Tahmin · Üye Ön Kayıt</title>
+<style>
+:root{--bg:#0b1530;--card:#122045;--line:#22335f;--txt:#e8ecf6;--mut:#93a0c0;--gold:#d9b25c;--bad:#e05d5d;--ok:#3fbf7f}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px;width:min(400px,92vw)}
+.brand{font-weight:800;color:var(--gold);font-size:20px}.mut{color:var(--mut);font-size:13px}
+label{display:block;color:var(--mut);font-size:12px;margin:12px 0 4px}
+input{width:100%;padding:10px 11px;border-radius:8px;border:1px solid var(--line);background:#0d1938;color:var(--txt);font:inherit}
+.chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px}.chk input{width:auto;margin-top:3px}
+button{width:100%;margin-top:16px;background:var(--gold);color:#1b1404;border:0;border-radius:8px;padding:11px;font-weight:700;font:inherit;cursor:pointer}
+.err{color:var(--bad);min-height:18px;margin-top:8px;font-size:13px}.foot{margin-top:16px;font-size:11px;color:var(--mut)}
+</style>
+</head>
+<body>
+<form class="box" id="f">
+  <div class="brand">ORAN TAHMİN</div>
+  <div class="mut" id="sub">Üye ön kayıt formu</div>
+  <label>Ad soyad</label><input name="full_name" required maxlength="100">
+  <label>Telefon</label><input name="phone" type="tel" required maxlength="30" placeholder="05xx xxx xx xx">
+  <label>iddaa üye numaranız (varsa)</label><input name="iddaa_id" maxlength="60">
+  <div class="chk"><input type="checkbox" name="adult" required id="a"><label for="a" style="margin:0;color:inherit">18 yaşından büyüğüm.</label></div>
+  <div class="chk"><input type="checkbox" name="consent" required id="c"><label for="c" style="margin:0;color:inherit">Bilgilerimin üyelik işlemleri için iletişim amacıyla işlenmesini kabul ediyorum (KVKK).</label></div>
+  <div class="err" id="e"></div>
+  <button>Kaydı gönder</button>
+  <div class="foot">18 yaşından küçüklerin şans oyunlarına katılması yasaktır. Sorumlu oynayın.</div>
+</form>
+<script>
+const ref = new URLSearchParams(location.search).get('ref') || '';
+const f = document.getElementById('f'), e = document.getElementById('e');
+fetch('/api/ref/' + encodeURIComponent(ref)).then(r => r.json()).then(d => {
+  if (d.error) { f.innerHTML = '<div class="brand">ORAN TAHMİN</div><p>Geçersiz davet linki.</p>'; }
+});
+f.onsubmit = async (ev) => {
+  ev.preventDefault(); e.textContent = '';
+  const b = Object.fromEntries(new FormData(f)); b.ref = ref; b.adult = !!b.adult; b.consent = !!b.consent;
+  const r = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return e.textContent = d.error || 'Hata';
+  f.innerHTML = '<div class="brand">ORAN TAHMİN</div><p>Kaydınız alındı. En kısa sürede sizinle iletişime geçeceğiz.</p>';
+};
+</script>
+</body>
+</html>

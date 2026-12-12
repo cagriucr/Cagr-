@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oran Tahmin · Panel</title>
+<style>
+:root{--bg:#0b1530;--card:#122045;--line:#22335f;--txt:#e8ecf6;--mut:#93a0c0;--gold:#d9b25c;--ok:#3fbf7f;--bad:#e05d5d;--warn:#e0a83f}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+button,input,select,textarea{font:inherit}a{color:var(--gold)}
+.hidden{display:none!important}
+#login{min-height:100vh;display:grid;place-items:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;width:min(360px,92vw)}
+.brand{font-weight:800;letter-spacing:.5px;color:var(--gold);font-size:20px}
+label{display:block;color:var(--mut);font-size:12px;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:#0d1938;color:var(--txt)}
+.btn{background:var(--gold);color:#1b1404;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.btn.sm{padding:5px 9px;font-size:12px}.btn.danger{background:var(--bad);color:#fff}
+.err{color:var(--bad);min-height:18px;margin-top:8px;font-size:13px}
+#app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:#091127;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+nav .brand{padding:0 8px 4px}nav .who{color:var(--mut);font-size:12px;padding:0 8px 14px}
+nav a{display:block;padding:9px 10px;border-radius:8px;color:var(--txt);text-decoration:none;cursor:pointer}
+nav a.on,nav a:hover{background:var(--card);color:var(--gold)}
+nav .sp{flex:1}
+main{padding:22px 26px;overflow:auto}
+h1{font-size:20px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .k{color:var(--mut);font-size:12px}.stat .v{font-size:24px;font-weight:800;margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:12px}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.row>.btn{flex:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.tag.bekliyor{background:#3a2f12;color:var(--warn)}.tag.onaylandi{background:#123526;color:var(--ok)}.tag.reddedildi{background:#3a1616;color:var(--bad)}
+.mut{color:var(--mut)}.ref{font-family:ui-monospace,monospace;font-size:12px;background:#0d1938;padding:3px 7px;border-radius:6px;border:1px solid var(--line)}
+.bars{display:flex;gap:4px;align-items:end;height:90px}.bars div{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars div span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)}
+.blbl{display:flex;gap:4px}.blbl div{flex:1;text-align:center;font-size:10px;color:var(--mut)}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(460px,94vw);padding:22px}
+dialog::backdrop{background:#0008}
+.indent{display:inline-block}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--txt);font-size:13px}.chk input{width:auto}
+@media(max-width:760px){#app{grid-template-columns:1fr}nav{flex-direction:row;flex-wrap:wrap}nav .sp,nav .who{display:none}main{padding:16px}}
+</style>
+</head>
+<body>
+
+<section id="login" class="hidden">
+  <form class="box" id="loginForm">
+    <div class="brand">ORAN TAHMİN</div>
+    <div class="mut">Panel girişi</div>
+    <label>Kullanıcı adı</label><input name="username" autocomplete="username" required>
+    <label>Şifre</label><input name="password" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="btn" style="width:100%;margin-top:8px">Giriş yap</button>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <nav>
+    <div class="brand">ORAN TAHMİN</div>
+    <div class="who" id="who"></div>
+    <a data-v="dash">Özet</a>
+    <a data-v="members">Üyeler</a>
+    <a data-v="panels">Alt Paneller</a>
+    <a data-v="report">Haftalık Rapor</a>
+    <a data-v="settings">Ayarlar</a>
+    <div class="sp"></div>
+    <a id="logout">Çıkış</a>
+  </nav>
+  <main id="main"></main>
+</section>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl = (n) => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+let ME = null, PANELS = [];
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'panel' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error('Oturum gerekli'); }
+  if (!r.ok) throw new Error(d.error || 'Hata');
+  return d;
+}
+
+function showLogin() { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  const f = new FormData(e.target);
+  try { await api('/api/login', { method: 'POST', body: Object.fromEntries(f) }); boot(); }
+  catch (err) { $('#loginErr').textContent = err.message; }
+};
+$('#logout').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.reload(); };
+
+async function boot() {
+  try { ME = await api('/api/me'); } catch { return showLogin(); }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#who').textContent = ME.name + (ME.is_admin ? ' · Ana yönetici' : ' · Alt panel');
+  document.querySelectorAll('nav a[data-v]').forEach(a => a.onclick = () => go(a.dataset.v));
+  go(location.hash.slice(1) || 'dash');
+}
+function go(v) {
+  location.hash = v;
+  document.querySelectorAll('nav a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  (VIEWS[v] || VIEWS.dash)().catch(e => $('#main').innerHTML = `<div class="err">${esc(e.message)}</div>`);
+}
+const refLink = (code) => `${location.origin}/kayit?ref=${code}`;
+async function loadPanels() { PANELS = await api('/api/panels'); return PANELS; }
+function panelDepth(p) { let d = 0, x = p; while (x && x.id !== ME.id) { x = PANELS.find(q => q.id === x.parent_id); d++; } return d; }
+function panelOptions(sel, withAll) {
+  const ordered = []; const walk = (pid) => PANELS.filter(p => p.parent_id === pid).forEach(p => { ordered.push(p); walk(p.id); });
+  ordered.push(PANELS.find(p => p.id === ME.id)); walk(ME.id);
+  return (withAll ? '<option value="">Tümü</option>' : '') + ordered.map(p =>
+    `<option value="${p.id}" ${String(sel) === String(p.id) ? 'selected' : ''}>${'— '.repeat(panelDepth(p))}${esc(p.name)}</option>`).join('');
+}
+
+function dialog(html, onSubmit) {
+  const dlg = $('#dlg'), f = $('#dlgForm');
+  f.innerHTML = html + `<div class="err" id="dlgErr"></div><div class="row" style="justify-content:flex-end;margin-top:12px">
+    <button class="btn sec" value="cancel" formnovalidate style="flex:0">Vazgeç</button><button class="btn" value="ok" style="flex:0">Kaydet</button></div>`;
+  f.onsubmit = async (e) => {
+    if (e.submitter?.value !== 'ok') return;
+    e.preventDefault();
+    try { await onSubmit(new FormData(f)); dlg.close(); } catch (err) { $('#dlgErr').textContent = err.message; }
+  };
+  dlg.showModal();
+}
+
+const VIEWS = {
+  async dash() {
+    const d = await api('/api/dashboard');
+    const max = Math.max(1, ...d.daily.map(x => x.n));
+    const days = [...Array(14)].map((_, i) => { const t = new Date(); t.setDate(t.getDate() - 13 + i);
+      const k = t.toLocaleDateString('sv-SE'); return { k, n: d.daily.find(x => x.d === k)?.n || 0, l: t.getDate() }; });
+    $('#main').innerHTML = `<h1>Özet</h1>
+      <div class="grid">
+        <div class="stat"><div class="k">Toplam üye</div><div class="v">${d.members}</div></div>
+        <div class="stat"><div class="k">Onaylı üye</div><div class="v">${d.approved}</div></div>
+        <div class="stat"><div class="k">Onay bekleyen</div><div class="v">${d.pending}</div></div>
+        <div class="stat"><div class="k">Bugün eklenen</div><div class="v">${d.today}</div></div>
+        <div class="stat"><div class="k">Alt panel</div><div class="v">${d.panels}</div></div>
+        <div class="stat"><div class="k">Bu hafta oynanan</div><div class="v" style="font-size:19px">${tl(d.week_turnover)}</div></div>
+      </div>
+      <div class="card"><div class="mut" style="margin-bottom:22px">Son 14 gün yeni üye</div>
+        <div class="bars">${days.map(x => `<div style="height:${x.n / max * 100}%"><span>${x.n || ''}</span></div>`).join('')}</div>
+        <div class="blbl">${days.map(x => `<div>${x.l}</div>`).join('')}</div></div>
+      <div class="card"><div class="mut">Davet linkiniz (üyeler bu linkten ön kayıt olur, size bağlanır)</div>
+        <div class="row" style="margin-top:8px"><input readonly value="${refLink(ME.ref_code)}" id="myref">
+        <button class="btn" onclick="navigator.clipboard.writeText($('#myref').value);this.textContent='Kopyalandı'">Kopyala</button></div></div>`;
+  },
+
+  async members() {
+    await loadPanels();
+    $('#main').innerHTML = `<h1>Üyeler</h1>
+      <div class="card"><div class="row">
+        <div><label>Ara</label><input id="mq" placeholder="Ad, telefon, iddaa üye no"></div>
+        <div><label>Panel</label><select id="mp">${panelOptions('', true)}</select></div>
+        <div><label>Durum</label><select id="ms"><option value="">Tümü</option><option value="bekliyor">Bekliyor</option><option value="onaylandi">Onaylandı</option><option value="reddedildi">Reddedildi</option></select></div>
+        <button class="btn" id="madd">+ Üye ekle</button>
+        <button class="btn sec" id="mcsv">CSV indir</button>
+      </div></div>
+      <div class="card" style="overflow:auto"><table><thead><tr><th>Ad soyad</th><th>Telefon</th><th>iddaa üye no</th><th>Panel</th><th>Durum</th><th class="num">Toplam oynanan</th><th>Kayıt</th><th></th></tr></thead><tbody id="mt"></tbody></table></div>`;
+    let rows = [];
+    const load = async () => {
+      const q = new URLSearchParams({ q: $('#mq').value, status: $('#ms').value });
+      if ($('#mp').value) { q.set('panel', $('#mp').value); q.set('sub', '1'); }
+      rows = await api('/api/members?' + q);
+      $('#mt').innerHTML = rows.map(m => `<tr>
+        <td>${esc(m.full_name)}${m.source === 'link' ? ' <span class="mut" title="Davet linkinden">🔗</span>' : ''}${m.note ? `<div class="mut" style="font-size:12px">${esc(m.note)}</div>` : ''}</td>
+        <td>${esc(m.phone)}</td><td>${esc(m.iddaa_id) || '<span class="mut">—</span>'}</td><td>${esc(m.panel_name)}</td>
+        <td><span class="tag ${m.status}">${m.status}</span></td><td class="num">${tl(m.total_turnover)}</td>
+        <td class="mut">${esc(m.created_at.slice(0, 16))}</td>
+        <td style="white-space:nowrap"><button class="btn sec sm" data-e="${m.id}">Düzenle</button> <button class="btn danger sm" data-d="${m.id}">Sil</button></td></tr>`).join('')
+        || '<tr><td colspan="8" class="mut">Kayıt yok</td></tr>';
+    };
+    const form = (m = {}) => dialog(`<h1>${m.id ? 'Üyeyi düzenle' : 'Yeni üye'}</h1>
+      <label>Ad soyad</label><input name="full_name" required value="${esc(m.full_name)}">
+      <label>Telefon</label><input name="phone" value="${esc(m.phone)}">
+      <label>iddaa üye no / kullanıcı adı</label><input name="iddaa_id" value="${esc(m.iddaa_id)}" placeholder="bayiportal'daki üye ile eşleştirme için">
+      <label>Panel</label><select name="panel_id">${panelOptions(m.panel_id || ME.id)}</select>
+      ${ME.is_admin ? `<label>Durum</label><select name="status">${['bekliyor', 'onaylandi', 'reddedildi'].map(s => `<option ${m.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : ''}
+      <label>Not</label><textarea name="note" rows="2">${esc(m.note)}</textarea>`,
+      async (f) => { const b = Object.fromEntries(f);
+        await api(m.id ? '/api/members/' + m.id : '/api/members', { method: m.id ? 'PATCH' : 'POST', body: b }); load(); });
+    $('#madd').onclick = () => form();
+    $('#mt').onclick = async (e) => {
+      const ed = e.target.dataset.e, del = e.target.dataset.d;
+      if (ed) form(rows.find(r => r.id == ed));
+      if (del && confirm('Bu üye silinsin mi?')) { await api('/api/members/' + del, { method: 'DELETE' }); load(); }
+    };
+    $('#mcsv').onclick = () => {
+      const csv = ['Ad soyad;Telefon;iddaa üye no;Panel;Durum;Toplam oynanan;Kayıt'].concat(rows.map(m =>
+        [m.full_name, m.phone, m.iddaa_id, m.panel_name, m.status, m.total_turnover, m.created_at].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'uyeler.csv'; a.click();
+    };
+    let t; $('#mq').oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+    $('#mp').onchange = $('#ms').onchange = load;
+    load();
+  },
+
+  async panels() {
+    await loadPanels();
+    const ordered = []; const walk = (pid) => PANELS.filter(p => p.parent_id === pid).forEach(p => { ordered.push(p); walk(p.id); }); walk(ME.id);
+    $('#main').innerHTML = `<h1>Alt Paneller</h1>
+      <div class="card"><div class="row"><div class="mut">Birine alt panel verdiğinizde, o kişi kendi davet linkiyle üye toplar; üyeleri burada ve Üyeler sayfasında görürsünüz. Alt panel sahibi sadece kendi (ve kendi alt panellerinin) üyelerini görür.</div>
+      ${ME.can_create_sub ? '<button class="btn" id="padd">+ Alt panel oluştur</button>' : ''}</div></div>
+      <div class="card" style="overflow:auto"><table><thead><tr><th>Panel</th><th>Kullanıcı adı</th><th class="num">Üye</th><th class="num">Pay %</th><th>Davet linki</th><th>Durum</th><th></th></tr></thead><tbody>
+      ${ordered.map(p => `<tr><td><span class="indent" style="width:${(panelDepth(p) - 1) * 18}px"></span>${panelDepth(p) > 1 ? '↳ ' : ''}${esc(p.name)}</td>
+        <td>${esc(p.username)}</td><td class="num">${p.member_count}</td><td class="num">${p.share}</td>
+        <td><span class="ref">${p.ref_code}</span> <button class="btn sec sm" data-c="${p.ref_code}">Linki kopyala</button></td>
+        <td>${p.active ? '<span class="tag onaylandi">aktif</span>' : '<span class="tag reddedildi">pasif</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn sec sm" data-m="${p.id}">Üyeleri</button> <button class="btn sec sm" data-e="${p.id}">Düzenle</button></td></tr>`).join('')
+        || '<tr><td colspan="7" class="mut">Henüz alt panel yok</td></tr>'}</tbody></table></div>`;
+    const form = (p) => dialog(`<h1>${p ? 'Paneli düzenle' : 'Yeni alt panel'}</h1>
+      <label>Panel adı (kişi / yer)</label><input name="name" required value="${esc(p?.name)}">
+      ${p ? '' : `<label>Bağlı olduğu panel</label><select name="parent_id">${panelOptions(ME.id)}</select>
+      <label>Kullanıcı adı</label><input name="username" required pattern="[a-z0-9._\\-]{3,40}" placeholder="kucuk harf, rakam">`}
+      <label>${p ? 'Yeni şifre (boş bırakırsanız değişmez)' : 'Şifre'}</label><input name="password" type="text" ${p ? '' : 'required'} minlength="6">
+      <label>Komisyondan pay % (üst panelin payını geçemez)</label><input name="share" type="number" step="0.1" min="0" max="100" value="${p?.share ?? 0}">
+      <div class="chk"><input type="checkbox" name="can_create_sub" ${!p || p.can_create_sub ? 'checked' : ''}> Kendi alt panelini oluşturabilsin</div>
+      ${p ? `<div class="chk"><input type="checkbox" name="active" ${p.active ? 'checked' : ''}> Aktif</div>` : ''}`,
+      async (f) => { const b = Object.fromEntries(f); b.can_create_sub = f.has('can_create_sub');
+        if (p) { b.active = f.has('active'); if (!b.password) delete b.password; }
+        await api(p ? '/api/panels/' + p.id : '/api/panels', { method: p ? 'PATCH' : 'POST', body: b }); VIEWS.panels(); });
+    $('#padd') && ($('#padd').onclick = () => form());
+    $('#main').onclick = (e) => {
+      const d = e.target.dataset;
+      if (d.c) { navigator.clipboard.writeText(refLink(d.c)); e.target.textContent = 'Kopyalandı'; }
+      if (d.e) form(PANELS.find(p => p.id == d.e));
+      if (d.m) { go('members'); setTimeout(() => { $('#mp').value = d.m; $('#mp').onchange(); }, 150); }
+    };
+  },
+
+  async report(week) {
+    const r = await api('/api/report' + (week ? '?week=' + week : ''));
+    await loadPanels();
+    const tot = r.rows.reduce((a, x) => ({ t: a.t + x.turnover, c: a.c + x.commission, p: a.p + (x.payout || 0) }), { t: 0, c: 0, p: 0 });
+    $('#main').innerHTML = `<h1>Haftalık Rapor</h1>
+      <div class="card"><div class="row">
+        <div><label>Hafta (pazartesi)</label><input type="date" id="rw" value="${r.week}"></div>
+        <div class="mut">Komisyon oranı: <b>%${r.rate}</b> · Pay: panelin kendi üyelerinden doğan komisyondan aldığı yüzde.</div></div></div>
+      <div class="card" style="overflow:auto"><table><thead><tr><th>Panel</th><th class="num">Üye</th><th class="num">Aktif (oynayan)</th><th class="num">Oynanan</th><th class="num">Komisyon</th><th class="num">Pay %</th><th class="num">Panel hakedişi</th></tr></thead><tbody>
+      ${r.rows.map(x => `<tr><td>${'— '.repeat(Math.max(0, panelDepth(PANELS.find(p => p.id === x.id) || {}) ))}${esc(x.name)}</td><td class="num">${x.members}</td><td class="num">${x.active}</td>
+        <td class="num">${tl(x.turnover)}</td><td class="num">${tl(x.commission)}</td><td class="num">${x.parent_id === null ? '—' : x.share}</td><td class="num">${x.payout == null ? '—' : tl(x.payout)}</td></tr>`).join('')}
+      <tr><th>Toplam</th><th></th><th></th><th class="num">${tl(tot.t)}</th><th class="num">${tl(tot.c)}</th><th></th><th class="num">${tl(tot.p)}</th></tr>
+      </tbody></table></div>
+      ${ME.is_admin ? `<div class="card"><b>Oynanan tutarları içe aktar</b>
+        <div class="mut" style="margin:6px 0">bayiportal'dan aldığınız haftalık raporu her satıra <span class="ref">iddaa_üye_no;tutar</span> olacak şekilde yapıştırın. Üye no, üyenin kaydındaki "iddaa üye no" ile eşleşir.</div>
+        <textarea id="csv" rows="6" placeholder="123456;1500,00&#10;789012;320"></textarea>
+        <div class="row" style="margin-top:8px"><div id="impRes" class="mut"></div><button class="btn" id="imp">İçe aktar (${r.week} haftası)</button></div></div>` : ''}`;
+    $('#rw').onchange = () => VIEWS.report($('#rw').value);
+    $('#imp') && ($('#imp').onclick = async () => {
+      const d = await api('/api/turnover', { method: 'POST', body: { week: $('#rw').value, csv: $('#csv').value } });
+      await VIEWS.report(d.week);
+      $('#impRes').textContent = `${d.imported} satır aktarıldı.` + (d.missing.length ? ` Eşleşmeyen üye no: ${d.missing.join(', ')}` : '');
+    });
+  },
+
+  async settings() {
+    $('#main').innerHTML = `<h1>Ayarlar</h1>
+      <div class="card" style="max-width:420px"><b>Şifre değiştir</b>
+        <label>Mevcut şifre</label><input type="password" id="op"><label>Yeni şifre</label><input type="password" id="np">
+        <div class="err" id="pe"></div><button class="btn" id="pb">Değiştir</button></div>
+      ${ME.is_admin ? `<div class="card" style="max-width:420px"><b>Bayi komisyon oranı (%)</b>
+        <label>Toplam oynananın yüzdesi</label><input type="number" step="0.1" id="cr" value="${ME.commission_rate}">
+        <div class="err" id="ce"></div><button class="btn" id="cb">Kaydet</button></div>` : ''}`;
+    $('#pb').onclick = async () => { try { await api('/api/me/password', { method: 'POST', body: { old: $('#op').value, new: $('#np').value } }); $('#pe').style.color = 'var(--ok)'; $('#pe').textContent = 'Şifre değişti'; } catch (e) { $('#pe').textContent = e.message; } };
+    $('#cb') && ($('#cb').onclick = async () => { try { await api('/api/settings', { method: 'POST', body: { commission_rate: $('#cr').value } }); ME.commission_rate = Number($('#cr').value); $('#ce').style.color = 'var(--ok)'; $('#ce').textContent = 'Kaydedildi'; } catch (e) { $('#ce').textContent = e.message; } });
+  },
+};
+
+boot();
+</script>
+</body>
+</html>
